@@ -1,0 +1,917 @@
+<!DOCTYPE html>
+<html lang="es">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Simulador CPU-Memoria - Versión Examen</title>
+
+    <style>
+        /* Reset y variables globales */
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        :root {
+            --primary-color: #2563eb;
+            --secondary-color: #10b981;
+            --danger-color: #ef4444;
+            --warning-color: #f59e0b;
+            --dark-color: #1f2937;
+            --light-bg: #f3f4f6;
+            --border-color: #d1d5db;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        .main-container {
+            max-width: 1400px;
+            margin: 0 auto;
+            background: white;
+            border-radius: 20px;
+            box-shadow: 0 20px 40px rgba(0, 0, 0, 0.1);
+            overflow: hidden;
+        }
+
+        /* Header simplificado */
+        .header {
+            background: var(--dark-color);
+            color: white;
+            padding: 20px 30px;
+            text-align: center;
+        }
+
+        .header h1 {
+            font-size: 24px;
+            margin-bottom: 5px;
+        }
+
+        .header p {
+            opacity: 0.8;
+            font-size: 14px;
+        }
+
+        /* Instrucciones breves */
+        .quick-guide {
+            background: #fef3c7;
+            border-left: 4px solid var(--warning-color);
+            padding: 15px;
+            margin: 20px;
+            border-radius: 5px;
+        }
+
+        .quick-guide h3 {
+            color: var(--warning-color);
+            margin-bottom: 10px;
+            font-size: 16px;
+        }
+
+        .quick-guide ul {
+            list-style: none;
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+            gap: 10px;
+        }
+
+        .quick-guide li {
+            padding: 5px 0;
+            font-size: 14px;
+        }
+
+        /* Layout principal */
+        .simulator-container {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 20px;
+            padding: 20px;
+        }
+
+        /* Paneles */
+        .panel {
+            background: white;
+            border: 1px solid var(--border-color);
+            border-radius: 10px;
+            padding: 20px;
+        }
+
+        .panel h2 {
+            font-size: 18px;
+            margin-bottom: 15px;
+            color: var(--dark-color);
+            border-bottom: 2px solid var(--primary-color);
+            padding-bottom: 10px;
+        }
+
+        /* CPU Panel */
+        .cpu-component {
+            margin-bottom: 20px;
+            padding: 15px;
+            background: var(--light-bg);
+            border-radius: 8px;
+        }
+
+        .cpu-component h3 {
+            font-size: 14px;
+            margin-bottom: 10px;
+            color: var(--primary-color);
+        }
+
+        /* Registros */
+        .register-grid {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 10px;
+        }
+
+        .register {
+            background: white;
+            border: 2px solid var(--border-color);
+            border-radius: 5px;
+            padding: 8px;
+            text-align: center;
+            transition: all 0.3s ease;
+        }
+
+        .register.active {
+            border-color: var(--primary-color);
+            background: #dbeafe;
+            transform: scale(1.05);
+        }
+
+        .register-name {
+            font-size: 12px;
+            font-weight: bold;
+            color: var(--dark-color);
+        }
+
+        .register-value {
+            font-size: 16px;
+            font-family: 'Courier New', monospace;
+            color: var(--primary-color);
+            margin-top: 5px;
+        }
+
+        /* ALU simplificada */
+        .alu-display {
+            display: flex;
+            align-items: center;
+            justify-content: space-around;
+            background: white;
+            padding: 15px;
+            border-radius: 5px;
+        }
+
+        .alu-operand,
+        .alu-result {
+            text-align: center;
+        }
+
+        .alu-label {
+            font-size: 11px;
+            color: #6b7280;
+            margin-bottom: 5px;
+        }
+
+        .alu-value {
+            font-size: 18px;
+            font-weight: bold;
+            font-family: 'Courier New', monospace;
+        }
+
+        .alu-operation {
+            font-size: 24px;
+            font-weight: bold;
+            color: var(--primary-color);
+        }
+
+        .alu-result .alu-value {
+            color: var(--secondary-color);
+        }
+
+        /* Pipeline simplificado */
+        .pipeline {
+            display: flex;
+            justify-content: space-between;
+            margin-top: 10px;
+        }
+
+        .pipeline-stage {
+            flex: 1;
+            text-align: center;
+            padding: 8px;
+            background: white;
+            border: 1px solid var(--border-color);
+            border-radius: 5px;
+            margin: 0 2px;
+            transition: all 0.3s ease;
+        }
+
+        .pipeline-stage.active {
+            background: var(--secondary-color);
+            color: white;
+            transform: scale(1.1);
+        }
+
+        .pipeline-stage h4 {
+            font-size: 12px;
+            margin-bottom: 3px;
+        }
+
+        .pipeline-stage p {
+            font-size: 10px;
+            opacity: 0.7;
+        }
+
+        /* Memoria */
+        .memory-grid {
+            display: grid;
+            grid-template-columns: repeat(8, 1fr);
+            gap: 5px;
+            margin-bottom: 15px;
+            max-height: 300px;
+            overflow-y: auto;
+            padding: 10px;
+            background: var(--light-bg);
+            border-radius: 5px;
+        }
+
+        .memory-cell {
+            aspect-ratio: 1;
+            border: 1px solid var(--border-color);
+            border-radius: 3px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            font-size: 10px;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            background: white;
+        }
+
+        .memory-cell:hover {
+            transform: scale(1.1);
+            box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+        }
+
+        .memory-cell.selected {
+            border-color: var(--primary-color);
+            border-width: 2px;
+            background: #dbeafe;
+        }
+
+        .memory-address {
+            font-size: 9px;
+            color: #6b7280;
+        }
+
+        .memory-value {
+            font-weight: bold;
+            color: var(--dark-color);
+            font-family: 'Courier New', monospace;
+        }
+
+        /* Panel de control */
+        .control-panel {
+            background: #f8fafc;
+            padding: 1rem;
+            border-radius: 12px;
+            box-shadow: 0 2px 6px rgba(0, 0, 0, 0.1);
+            max-width: 500px;
+        }
+
+        .control-group {
+            margin-top: 1rem;
+            padding: 0.8rem;
+            background: #fff;
+            border-radius: 8px;
+        }
+
+        .bordered {
+            border: 1px solid #d0d7de;
+        }
+
+        .section-title {
+            display: block;
+            font-weight: bold;
+            margin-bottom: 0.5rem;
+        }
+
+        .control-item {
+            margin-bottom: 0.6rem;
+        }
+
+        .control-item label {
+            font-weight: 600;
+        }
+
+        .control-item input {
+            width: 80px;
+            margin-left: 0.5rem;
+        }
+
+        small {
+            color: #666;
+            font-size: 0.8em;
+            margin-left: 1.2rem;
+        }
+
+        .instruction-help {
+            background: #eef6ff;
+            padding: 0.5rem;
+            border-left: 4px solid #007acc;
+            font-size: 0.9em;
+            border-radius: 6px;
+        }
+
+        /* Botones */
+        .button-group {
+            display: flex;
+            gap: 10px;
+            margin-top: 15px;
+        }
+
+        .btn {
+            padding: 10px 20px;
+            border: none;
+            border-radius: 5px;
+            font-size: 14px;
+            font-weight: 500;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            display: inline-flex;
+            align-items: center;
+            gap: 5px;
+        }
+
+        .btn-primary {
+            background: var(--primary-color);
+            color: white;
+        }
+
+        .btn-primary:hover {
+            background: #1d4ed8;
+            transform: translateY(-2px);
+        }
+
+        .btn-success {
+            background: var(--secondary-color);
+            color: white;
+        }
+
+        .btn-success:hover {
+            background: #059669;
+        }
+
+        .btn-danger {
+            background: var(--danger-color);
+            color: white;
+        }
+
+        .btn-danger:hover {
+            background: #dc2626;
+        }
+
+        /* Log de ejecución */
+        .execution-log {
+            background: #1f2937;
+            color: #10b981;
+            font-family: 'Courier New', monospace;
+            padding: 15px;
+            border-radius: 5px;
+            max-height: 200px;
+            overflow-y: auto;
+            font-size: 12px;
+            margin-top: 15px;
+        }
+
+        .log-entry {
+            padding: 3px 0;
+            border-bottom: 1px solid #374151;
+        }
+
+        .log-entry.error {
+            color: #ef4444;
+        }
+
+        .log-entry.success {
+            color: #10b981;
+        }
+
+        .log-entry.info {
+            color: #60a5fa;
+        }
+
+        /* Stats simplificados */
+        .stats-row {
+            display: flex;
+            justify-content: space-around;
+            padding: 10px;
+            background: white;
+            border-radius: 5px;
+            margin-top: 10px;
+        }
+
+        .stat {
+            text-align: center;
+        }
+
+        .stat-label {
+            font-size: 11px;
+            color: #6b7280;
+        }
+
+        .stat-value {
+            font-size: 20px;
+            font-weight: bold;
+            color: var(--primary-color);
+        }
+
+        /* Animaciones */
+        @keyframes pulse {
+
+            0%,
+            100% {
+                opacity: 1;
+            }
+
+            50% {
+                opacity: 0.5;
+            }
+        }
+
+        .executing {
+            animation: pulse 1s infinite;
+        }
+    </style>
+</head>
+
+<body>
+    <div class="main-container">
+        <!-- Header -->
+        <header class="header">
+            <h1>🖥️ Simulador CPU-Memoria - Versión Examen</h1>
+            <p>Arquitectura de Computadores - Evaluación Práctica</p>
+        </header>
+
+        <!-- Guía rápida -->
+        <div class="quick-guide">
+            <h3>📚 Guía Rápida de Referencia</h3>
+            <ul>
+                <li>🔸 <strong>Registros:</strong> 8 registros (R0-R7) para almacenamiento temporal</li>
+                <li>🔸 <strong>ALU:</strong> Ejecuta operaciones</li>
+                <li>🔸 <strong>Pipeline:</strong> IF → ID → EX → MEM → WB</li>
+                <li>🔸 <strong>LOAD:</strong> Memoria → Registro</li>
+                <li>🔸 <strong>STORE:</strong> Registro → Memoria</li>
+                <li>🔸 <strong>Memoria:</strong> 64 posiciones (0-63)</li>
+            </ul>
+        </div>
+
+        <!-- Contenedor del simulador -->
+        <div class="simulator-container">
+            <!-- Panel CPU -->
+            <div class="panel">
+                <h2>⚙️ Procesador (CPU)</h2>
+
+                <!-- Registros -->
+                <div class="cpu-component">
+                    <h3>📝 Banco de Registros</h3>
+                    <div class="register-grid" id="registers">
+                        <!-- Se generan dinámicamente -->
+                    </div>
+                </div>
+
+                <!-- ALU -->
+                <div class="cpu-component">
+                    <h3>🧮 ALU</h3>
+                    <div class="alu-display">
+                        <div class="alu-operand">
+                            <div class="alu-label">Op. A</div>
+                            <div class="alu-value" id="opA">0</div>
+                        </div>
+                        <div class="alu-operation" id="aluOp">+</div>
+                        <div class="alu-operand">
+                            <div class="alu-label">Op. B</div>
+                            <div class="alu-value" id="opB">0</div>
+                        </div>
+                        <div class="alu-result">
+                            <div class="alu-label">Resultado</div>
+                            <div class="alu-value" id="aluRes">0</div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Pipeline -->
+                <div class="cpu-component">
+                    <h3>🎯 Pipeline de Instrucciones</h3>
+                    <div class="pipeline" id="pipeline">
+                        <div class="pipeline-stage" data-stage="IF">
+                            <h4>IF</h4>
+                            <p>Fetch</p>
+                        </div>
+                        <div class="pipeline-stage" data-stage="ID">
+                            <h4>ID</h4>
+                            <p>Decode</p>
+                        </div>
+                        <div class="pipeline-stage" data-stage="EX">
+                            <h4>EX</h4>
+                            <p>Execute</p>
+                        </div>
+                        <div class="pipeline-stage" data-stage="MEM">
+                            <h4>MEM</h4>
+                            <p>Memory</p>
+                        </div>
+                        <div class="pipeline-stage" data-stage="WB">
+                            <h4>WB</h4>
+                            <p>Write</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Panel de estadísticas -->
+            <!--<div id="stats" class="stats-panel">
+                <h3>Estadísticas del simulador</h3>
+                <div>Accesos a memoria: <span id="memAccessCount">0</span></div>
+                <div>Última dirección accedida: <span id="lastAccessAddr">N/A</span></div>
+            </div>-->
+
+
+            <!-- Panel Memoria -->
+            <div class="panel">
+                <h2>🗄️ Memoria RAM</h2>
+
+                <div class="memory-grid" id="memory">
+                    <!-- Se genera dinámicamente -->
+                </div>
+
+                <div class="stats-row">
+                    <div class="stat">
+                        <div class="stat-label">Accesos</div>
+                        <div class="stat-value" id="memAccess">0</div>
+                    </div>
+                    <div class="stat">
+                        <div class="stat-label">Última Dir.</div>
+                        <div class="stat-value" id="lastAddr">--</div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Panel de Control -->
+            <!-- Panel de Control de Instrucciones -->
+            <div class="control-panel">
+                <h2>🎮 Panel de Control de Instrucciones</h2>
+
+                <p class="instruction-help">
+                    Selecciona la instrucción, define los registros o direcciones de memoria,
+                    y haz clic en <strong>▶️ Ejecutar Instrucción</strong>.
+                </p>
+
+                <!-- Selección de instrucción -->
+                <div class="control-group bordered">
+                    <label for="instruction" class="section-title">🧩 Tipo de Instrucción</label>
+                    <select id="instruction">
+                        <option value="load">LOAD → Cargar desde memoria a registro</option>
+                        <option value="store">STORE → Guardar registro en memoria</option>
+                        <option value="add">ADD → Sumar (Rdest = Rsrc1 + Rsrc2)</option>
+                        <option value="sub">SUB → Restar (Rdest = Rsrc1 - Rsrc2)</option>
+                        <option value="mul">MUL → Multiplicar (Rdest = Rsrc1 × Rsrc2)</option>
+                        <option value="mov">MOV → Copiar valor entre registros</option>
+                    </select>
+                </div>
+
+                <!-- Parámetros de la instrucción -->
+                <div class="control-group bordered">
+                    <label class="section-title">📝 Parámetros de Registro</label>
+
+                    <div class="control-item">
+                        <label for="src1">🔹 Registro Fuente 1:</label>
+                        <input type="number" id="src1" min="0" max="7" value="0" placeholder="Ej: 0 para R0">
+                        <small>(R0–R7)</small>
+                    </div>
+
+                    <div class="control-item">
+                        <label for="src2">🔹 Registro Fuente 2:</label>
+                        <input type="number" id="src2" min="0" max="7" value="1" placeholder="Ej: 1 para R1">
+                        <small>(solo para ADD, SUB, MUL)</small>
+                    </div>
+
+                    <div class="control-item">
+                        <label for="dest">🎯 Registro Destino:</label>
+                        <input type="number" id="dest" min="0" max="7" value="2" placeholder="Ej: 2 para R2">
+                        <small>(donde se guarda el resultado)</small>
+                    </div>
+                </div>
+
+                <!-- Parámetros de memoria -->
+                <div class="control-group bordered">
+                    <label class="section-title">💾 Parámetros de Memoria</label>
+
+                    <div class="control-item">
+                        <label for="addr">📍 Dirección de Memoria (0–63):</label>
+                        <input type="number" id="addr" min="0" max="63" value="10" placeholder="Ej: 10">
+                        <small>(usada en LOAD o STORE)</small>
+                    </div>
+
+                    <div class="control-item">
+                        <label for="memValue">📥 Valor a escribir:</label>
+                        <input type="number" id="memValue" min="0" max="999" value="42" placeholder="Ej: 42">
+                        <small>(solo para “Escribir en Memoria”)</small>
+                    </div>
+                </div>
+
+                <!-- Botones de acción -->
+                <div class="button-group">
+                    <button class="btn btn-primary" onclick="executeInstruction()">▶️ Ejecutar Instrucción</button>
+                    <button class="btn btn-success" onclick="setMemoryValue()">💾 Escribir en Memoria</button>
+                    <button class="btn btn-danger" onclick="resetSimulator()">🔄 Reiniciar Todo</button>
+                </div>
+
+                <!-- Log de ejecución -->
+                <div class="execution-log" id="log">
+                    <div class="log-entry info">Sistema iniciado. Listo para ejecutar instrucciones...</div>
+                </div>
+            </div>
+
+        </div>
+    </div>
+
+    <script>
+        // ==================== VARIABLES GLOBALES ==================== //
+        let registers = new Array(8).fill(0);
+        let memory = new Array(64).fill(0);
+        let memoryAccessCount = 0;
+        let lastAccessedAddress = null;
+        let executing = false;
+
+        // ==================== UTILIDADES ==================== //
+        function sleep(ms) {
+            return new Promise(resolve => setTimeout(resolve, ms));
+        }
+
+        function addLog(message, type = "info") {
+            const logContainer = document.getElementById("log");
+            const entry = document.createElement("div");
+            entry.className = `log-entry ${type}`;
+            entry.textContent = message;
+            logContainer.prepend(entry);
+        }
+
+        function updateALU(op1, op2, operation, result) {
+            document.getElementById("opA").textContent = op1;
+            document.getElementById("opB").textContent = op2;
+            document.getElementById("aluOp").textContent = operation;
+            document.getElementById("aluRes").textContent = result;
+        }
+
+
+        function updateStats() {
+            const memCountEl = document.getElementById("memAccess") || document.getElementById("memAccessCount");
+            const lastAddrEl = document.getElementById("lastAddr") || document.getElementById("lastAccessAddr");
+
+            if (!memCountEl || !lastAddrEl) {
+                console.warn("⚠️ Elementos de estadísticas aún no existen, esperando carga del DOM...");
+                return; // evita el TypeError
+            }
+
+            memCountEl.textContent = memoryAccessCount;
+            lastAddrEl.textContent = lastAccessedAddress !== null ? lastAccessedAddress : "--";
+        }
+
+
+
+        function toIntInput(id, fallback = 0) {
+            const raw = document.getElementById(id).value;
+            const n = Number(raw);
+            return Number.isFinite(n) && Number.isInteger(n) ? n : fallback;
+        }
+
+        function disableControls(disabled) {
+            document.querySelectorAll('input, select, button').forEach(el => {
+                el.disabled = disabled;
+            });
+        }
+
+        // ==================== RENDER DE INTERFAZ ==================== //
+        function renderRegisters() {
+            const regs = document.getElementById("registers");
+            regs.innerHTML = "";
+            registers.forEach((val, i) => {
+                const cell = document.createElement("div");
+                cell.className = "register";
+                cell.id = `reg-${i}`;
+                cell.textContent = `R${i}: ${val}`;
+                regs.appendChild(cell);
+            });
+        }
+
+        function renderMemory() {
+            const memGrid = document.getElementById("memory");
+            memGrid.innerHTML = "";
+            memory.forEach((val, i) => {
+                const cell = document.createElement("div");
+                cell.className = "memory-cell";
+                cell.textContent = `[${i}] = ${val}`;
+                cell.onclick = () => selectMemoryCell(i);
+                memGrid.appendChild(cell);
+            });
+        }
+
+        function selectMemoryCell(addr) {
+            document.getElementById("addr").value = addr;
+            addLog(`Seleccionada dirección de memoria: ${addr}`, "info");
+        }
+
+        function initMemory() {
+            for (let i = 0; i < 64; i++) {
+                memory[i] = Math.floor(Math.random() * 10);
+            }
+            addLog("Memoria inicializada con datos aleatorios", "info");
+            renderMemory();
+        }
+
+        // ==================== ANIMACIÓN DE PIPELINE ==================== //
+        async function animatePipeline(stages, stepMs = 200) {
+            const pipelineStages = document.querySelectorAll(".pipeline-stage");
+            pipelineStages.forEach(s => s.classList.remove("active"));
+            disableControls(true);
+
+            for (let stage of stages) {
+                pipelineStages.forEach(s => s.classList.remove("active"));
+                const stageElement = document.querySelector(`[data-stage="${stage}"]`);
+                if (stageElement) {
+                    stageElement.classList.add("active");
+                    await sleep(stepMs);
+                }
+            }
+
+            pipelineStages.forEach(s => s.classList.remove("active"));
+            disableControls(false);
+        }
+
+        // ==================== OPERACIONES DE MEMORIA ==================== //
+        function setMemoryValue() {
+            const addr = toIntInput("addr", null);
+            const value = toIntInput("memValue", null);
+
+            if (!Number.isInteger(addr) || addr < 0 || addr >= 64) {
+                addLog("Dirección de memoria inválida (0-63)", "error");
+                return;
+            }
+            if (!Number.isInteger(value) || value < 0) {
+                addLog("Valor inválido para memoria", "error");
+                return;
+            }
+
+            memory[addr] = value;
+            renderMemory();
+            addLog(`Memoria[${addr}] = ${value}`, "success");
+            memoryAccessCount++;
+            lastAccessedAddress = addr;
+            updateStats();
+        }
+
+        // ==================== EJECUCIÓN DE INSTRUCCIONES ==================== //
+        async function executeInstruction() {
+            if (executing) {
+                addLog("Ya hay una instrucción en ejecución. Espera a que termine.", "info");
+                return;
+            }
+            executing = true;
+            disableControls(true);
+
+            const instruction = document.getElementById("instruction").value;
+            const src1 = toIntInput("src1", 0);
+            const src2 = toIntInput("src2", 0);
+            const dest = toIntInput("dest", 0);
+            const addr = toIntInput("addr", 0);
+
+            const invalidReg = r => !Number.isInteger(r) || r < 0 || r > 7;
+            const invalidAddr = a => !Number.isInteger(a) || a < 0 || a >= 64;
+
+            if (["add", "sub", "mul"].includes(instruction)) {
+                if (invalidReg(src1) || invalidReg(src2) || invalidReg(dest)) {
+                    addLog("Error: Registro inválido (0-7)", "error");
+                    executing = false; disableControls(false); return;
+                }
+            } else if (instruction === "mov") {
+                if (invalidReg(src1) || invalidReg(dest)) {
+                    addLog("Error: Registro inválido para MOV", "error");
+                    executing = false; disableControls(false); return;
+                }
+            } else if (instruction === "load") {
+                if (invalidReg(dest) || invalidAddr(addr)) {
+                    addLog("Error: Parámetros inválidos para LOAD", "error");
+                    executing = false; disableControls(false); return;
+                }
+            } else if (instruction === "store") {
+                if (invalidReg(src1) || invalidAddr(addr)) {
+                    addLog("Error: Parámetros inválidos para STORE", "error");
+                    executing = false; disableControls(false); return;
+                }
+            } else {
+                addLog(`Instrucción desconocida: ${instruction}`, "error");
+                executing = false; disableControls(false); return;
+            }
+
+            addLog(`Ejecutando: ${instruction.toUpperCase()}`, "info");
+
+            try {
+                switch (instruction) {
+                    case "load":
+                        await animatePipeline(["IF", "ID", "EX", "MEM", "WB"]);
+                        registers[dest] = memory[addr];
+                        memoryAccessCount++;
+                        lastAccessedAddress = addr;
+                        addLog(`LOAD R${dest}, [${addr}] → R${dest} = ${registers[dest]}`, "success");
+                        updateALU(addr, "-", "LOAD", registers[dest]);
+                        break;
+
+                    case "store":
+                        await animatePipeline(["IF", "ID", "EX", "MEM"]);
+                        memory[addr] = registers[src1];
+                        memoryAccessCount++;
+                        lastAccessedAddress = addr;
+                        addLog(`STORE [${addr}], R${src1} → Memoria[${addr}] = ${memory[addr]}`, "success");
+                        updateALU(registers[src1], "-", "STORE", memory[addr]);
+                        renderMemory();
+                        break;
+
+                    case "add":
+                        await animatePipeline(["IF", "ID", "EX", "WB"]);
+                        registers[dest] = registers[src1] + registers[src2];
+                        addLog(`ADD R${dest}, R${src1}, R${src2} → R${dest} = ${registers[dest]}`, "success");
+                        updateALU(registers[src1], registers[src2], "+", registers[dest]);
+                        break;
+
+                    case "sub":
+                        await animatePipeline(["IF", "ID", "EX", "WB"]);
+                        registers[dest] = registers[src1] - registers[src2];
+                        addLog(`SUB R${dest}, R${src1}, R${src2} → R${dest} = ${registers[dest]}`, "success");
+                        updateALU(registers[src1], registers[src2], "-", registers[dest]);
+                        break;
+
+                    case "mul":
+                        await animatePipeline(["IF", "ID", "EX", "WB"]);
+                        registers[dest] = registers[src1] * registers[src2];
+                        addLog(`MUL R${dest}, R${src1}, R${src2} → R${dest} = ${registers[dest]}`, "success");
+                        updateALU(registers[src1], registers[src2], "×", registers[dest]);
+                        break;
+
+                    case "mov":
+                        await animatePipeline(["IF", "ID", "EX", "WB"]);
+                        registers[dest] = registers[src1];
+                        addLog(`MOV R${dest}, R${src1} → R${dest} = ${registers[dest]}`, "success");
+                        updateALU(registers[src1], "-", "MOV", registers[dest]);
+                        break;
+                }
+            } catch (err) {
+                addLog(`Error interno durante ejecución: ${err}`, "error");
+            } finally {
+                renderRegisters();
+                updateStats();
+
+                if (instruction !== "store" && Number.isInteger(dest)) {
+                    const regElement = document.getElementById(`reg-${dest}`);
+                    if (regElement) {
+                        regElement.classList.add("active");
+                        setTimeout(() => regElement.classList.remove("active"), 1500);
+                    }
+                }
+                executing = false;
+                disableControls(false);
+            }
+        }
+
+        // ==================== REINICIO ==================== //
+        function resetSimulator() {
+            registers.fill(0);
+            memory.fill(0);
+            memoryAccessCount = 0;
+            lastAccessedAddress = null;
+            initMemory();
+            renderRegisters();
+            updateStats();
+            document.getElementById("log").innerHTML = "";
+            addLog("Simulador reiniciado correctamente", "info");
+        }
+
+        // ==================== INICIALIZACIÓN ==================== //
+        window.onload = function () {
+            initMemory();
+            renderRegisters();
+            updateStats();
+            addLog("Simulador cargado y listo para ejecutar", "info");
+        };
+    </script>
+
+</body>
+
+</html>
